@@ -3,7 +3,7 @@ title: "GCPのVM 3台にkubeadmでKubernetesを作って、足りないものを
 emoji: "🧩"
 type: "tech"
 topics: ["kubernetes", "kubeadm", "googlecloud", "calico", "terraform"]
-published: false
+published: true
 ---
 
 ## はじめに

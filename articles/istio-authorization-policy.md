@@ -3,7 +3,7 @@ title: "AuthorizationPolicyで、Podへの通信を「誰が・何を」で絞�
 emoji: "🚧"
 type: "tech"
 topics: ["kubernetes", "istio", "envoy", "security", "googlecloud"]
-published: false
+published: true
 ---
 
 ## はじめに

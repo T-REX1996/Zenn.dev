@@ -1,0 +1,17 @@
+{"width":1200,"height":480,
+"groups":[{"x":300,"y":20,"w":600,"h":440,"title":"argocd namespace（Argo CD の部品）","style":"info"}],
+"nodes":[
+{"id":"git","x":20,"y":120,"w":240,"h":110,"title":"Git","titleSize":22,"sub":["正本の台帳","（設計図）"]},
+{"id":"repo","x":320,"y":120,"w":230,"h":110,"icon":"cncf:argo","title":"Repo Server","titleSize":20,"sub":"台帳を取ってくる"},
+{"id":"ctrl","x":620,"y":120,"w":270,"h":110,"icon":"cncf:argo","title":"App Controller","titleSize":20,"sub":"見比べて、直す"},
+{"id":"cl","x":1000,"y":120,"w":180,"h":110,"icon":"k8s:deploy","title":"クラスタ","titleSize":22,"sub":["現場の棚","（今の状態）"]},
+{"id":"me","x":320,"y":320,"w":230,"h":110,"icon":"twemoji:secretary","title":"あなた","titleSize":22,"sub":"画面・CLI で確認"},
+{"id":"api","x":620,"y":320,"w":270,"h":110,"icon":"cncf:argo","title":"API Server","titleSize":20,"sub":"画面・CLI の窓口"}
+],
+"edges":[
+{"from":"git.right","to":"repo.left","style":"traffic","label":"取得","labelAt":[245,108]},
+{"from":"repo.right","to":"ctrl.left","style":"traffic","label":"YAML","labelAt":[585,108]},
+{"from":"ctrl.right","to":"cl.left","style":"traffic","both":true,"label":"Sync","labelAt":[950,105]},
+{"from":"me.right","to":"api.left"},
+{"from":"api.top","to":"ctrl.bottom"}
+]}

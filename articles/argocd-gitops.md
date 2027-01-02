@@ -47,9 +47,9 @@ published: false
 ![GitHubからクラスタまでの流れの図。Repo ServerがGitHubからYAMLを取得し、App Controllerに渡す。App Controllerは、クラスタと見比べて、Syncで直す。GitHubのWebhookは、API Serverが受け取り、App Controllerに確認の印を付ける](/images/argocd-gitops/github-to-cluster.png)
 *GitHubからクラスタまでの流れ（概念図）。GitHubのアイコンは[simple-icons](https://github.com/simple-icons/simple-icons)。GitHubの商標です。Argoのアイコンは、Argoプロジェクトのロゴ（CNCF artwork）。Argoプロジェクト全体のロゴで、Argo CD専用ではありません。クラスタのアイコンは、Kubernetesの公式アイコン（Apache-2.0またはCC-BY-4.0）*
 
-- **取得**：GitHubから取りに行くのは、Repo Serverです。確認は、約3分ごとです。公式ドキュメントに、そう書いてあります（別のページには、120秒＋最大60秒のばらつきとも書かれていて、表記に揺れがあります）
+- **取得**：GitHubから取りに行くのは、Repo Serverです。確認は、最大で約3分ごとです。公式ドキュメントに、「3分ごと」と書いたページと、「120秒に、最大60秒のばらつきを足して、最大3分」と書いたページがあり、どちらも上限は約3分です
 - **Webhook**：GitHubに設定すると、変更のたびに、API Serverに連絡が届きます。連絡を受けたApplicationには「確認して」の印が付き、約3分を待たずに確認が始まります。Syncそのものではありません
-- **任意**：Webhookは、入れなくても動きます。約3分ごとの確認は続きます
+- **任意**：Webhookは、設定しなくても、約3分ごとの確認で、変更は見つかります。公式ドキュメントに、Webhookは、この待ちをなくすためのものと書いてあります。設定したあとも、この確認が続くかどうかは、公式に明記がなく、未確認です
 
 この記事では、**Application**というものを作ります。「このGitの、このフォルダを、このクラスタに配る」という、Argo CDへの注文書です。
 
@@ -247,7 +247,7 @@ Gitには`replicas: 2`と書いてあります。しばらくして画面を見�
 ここで、疑問が出ました。入れ替えは、`kubectl rollout`のようなコマンドで起きているのか、という疑問です。
 
 - Argo CDのSyncがするのは、Deploymentの中身を、Gitの通りに書き換えることです。既定では、`kubectl apply`と同じ方式で、クラスタのAPI Serverに渡します（公式ドキュメントのsync-optionsに書いてあります）。`rollout`は呼びません
-- Podを入れ替えているのは、Kubernetes自身です。Deploymentが書き換わったのを見て、新しいReplicaSetを作り、Podを順に入れ替えます（Rolling Update）。この動きは、上の記録とも合っています。ただし、Kubernetesの公式ドキュメントは、今回は読んでいないので、仕組みの細部は未確認です
+- Podを入れ替えているのは、Kubernetes自身です。Deploymentが書き換わると、新しいReplicaSetを作り、古い方を減らしながら、新しい方を増やします（Rolling Update。Deploymentの公式ドキュメントに書いてあります）。この動きは、上の記録とも合っています。入れ替えが起きるのは、Podのテンプレート（`.spec.template`）が変わったときだけで、`replicas`を変えるだけでは、入れ替えにならない、とも書いてあります（この部分は、ページの一部を要約で読んだだけで、確認が十分ではありません）
 - `kubectl rollout`は、入れ替えの状態や履歴を見たり、手で戻したりするためのコマンドです。Argo CDの反映には、使われていません
 
 たとえるなら、Argo CDは、注文書（Deployment）を書き換える係です。書き換わった注文書を見て、箱を入れ替えるのは、倉庫の作業員（Kubernetes）です。

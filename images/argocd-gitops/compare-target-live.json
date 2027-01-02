@@ -1,0 +1,14 @@
+{"width":1200,"height":500,
+"nodes":[
+{"id":"tgt","x":20,"y":120,"w":270,"h":120,"icon":"cncf:argo","title":"目標の状態","titleSize":22,"sub":["Git の YAML を","展開した結果（台帳）"]},
+{"id":"cmp","x":450,"y":120,"w":300,"h":120,"icon":"cncf:argo","title":"比較（Controller）","titleSize":20,"sub":["同じ → Synced","違う → OutOfSync"],"style":"info"},
+{"id":"live","x":910,"y":120,"w":270,"h":120,"icon":"k8s:api","title":"今の状態","titleSize":22,"sub":["クラスタの中身","（現場の棚）"]},
+{"id":"last","x":450,"y":330,"w":300,"h":110,"title":"前回 apply した記録","titleSize":20,"sub":["last-applied","（既定の比較で使う）"],"style":"muted"},
+{"id":"tid","x":910,"y":330,"w":270,"h":110,"icon":"k8s:deploy","title":"tracking-id","titleSize":22,"sub":["持ち物の印","（annotation）"],"style":"accent"}
+],
+"edges":[
+{"from":"tgt.right","to":"cmp.left","style":"traffic","label":"展開後","labelAt":[370,95]},
+{"from":"live.left","to":"cmp.right","style":"traffic","label":"取得","labelAt":[830,95]},
+{"from":"last.top","to":"cmp.bottom","dashed":true,"label":"3つ目の材料","labelAt":[480,285]},
+{"from":"tid.top","to":"live.bottom","dashed":true,"label":"印で持ち物を判別","labelAt":[900,285]}
+]}

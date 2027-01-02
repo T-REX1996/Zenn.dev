@@ -40,7 +40,16 @@ published: false
 | --- | --- |
 | Repo Server | Gitから、YAMLを取ってくる |
 | Application Controller | Gitのものと、クラスタの今を見比べて、直す |
-| API Server | 画面とCLIの窓口 |
+| API Server | 画面とCLIの窓口。GitHubのWebhookも、ここで受ける |
+
+この3つが、GitHubとどうつながっているかを、図にしました。
+
+![GitHubからクラスタまでの流れの図。Repo ServerがGitHubからYAMLを取得し、App Controllerに渡す。App Controllerは、クラスタと見比べて、Syncで直す。GitHubのWebhookは、API Serverが受け取り、App Controllerに確認の印を付ける](/images/argocd-gitops/github-to-cluster.png)
+*GitHubからクラスタまでの流れ（概念図）。GitHubのアイコンは[simple-icons](https://github.com/simple-icons/simple-icons)。GitHubの商標です。Argoのアイコンは、Argoプロジェクトのロゴ（CNCF artwork）。Argoプロジェクト全体のロゴで、Argo CD専用ではありません。クラスタのアイコンは、Kubernetesの公式アイコン（Apache-2.0またはCC-BY-4.0）*
+
+- **取得**：GitHubから取りに行くのは、Repo Serverです。確認は、約3分ごとです。公式ドキュメントに、そう書いてあります（別のページには、120秒＋最大60秒のばらつきとも書かれていて、表記に揺れがあります）
+- **Webhook**：GitHubに設定すると、変更のたびに、API Serverに連絡が届きます。連絡を受けたApplicationには「確認して」の印が付き、約3分を待たずに確認が始まります。Syncそのものではありません
+- **任意**：Webhookは、入れなくても動きます。約3分ごとの確認は続きます
 
 この記事では、**Application**というものを作ります。「このGitの、このフォルダを、このクラスタに配る」という、Argo CDへの注文書です。
 
@@ -124,6 +133,18 @@ ssh -L 8080:localhost:8080 <VMに入るための指定>
 *`DIFF`。クラスタ側は空*
 
 ここで、「何が起きるか」を、先に見られるのが、`kubectl apply`との大きな違いだと感じました。
+
+この見比べを、図にしました。
+
+![Argo CDが見比べる材料の図。目標の状態（Gitのファイルを展開した結果）と、今の状態（クラスタ）を、Controllerが比較する。同じならSynced、違えばOutOfSync。前回applyした記録と、tracking-idの印も使う](/images/argocd-gitops/compare-target-live.png)
+*何と何を見比べるか（概念図）。Argoのアイコンは、Argoプロジェクトのロゴ（CNCF artwork）。Argoプロジェクト全体のロゴで、Argo CD専用ではありません。クラスタとtracking-idのアイコンは、Kubernetesの公式アイコン（Apache-2.0またはCC-BY-4.0）。tracking-idの絵は、Deploymentのアイコンで代用しています*
+
+- 目標の状態：Gitのファイルそのものではなく、Repo Serverが展開した結果です
+- 今の状態：クラスタの中にある、今のリソースです
+- 比較：Controllerが行います。同じなら`Synced`、違えば`OutOfSync`です。既定では、前回`apply`した記録（`last-applied`）も使う、3つの材料の比較です。公式ドキュメントのdiff-strategiesに書いてあります
+- `tracking-id`：リソースに付く`argocd.argoproj.io/tracking-id`という印（annotation）で、どのApplicationの持ち物かを示します
+
+冒頭のまとめにある「Gitに書いていない項目は、戻らない」は、実機で見た動きです。理由が、この比較の仕組みによるものかどうかは、公式ドキュメントに明記が見つからず、未確認です。
 
 ## Syncすると、Gitの通りに作られる
 
@@ -222,6 +243,15 @@ Gitには`replicas: 2`と書いてあります。しばらくして画面を見�
 どの行も、`curl`の結果がちゃんと出ています。**入れ替えの間、アクセスは1回も失敗しませんでした**。新しいPodが`Ready`になってから、古いPodを止めるからです（Rolling Update）。
 
 古いReplicaSetは、`0/0`で残ります。これが、巻き戻しのときに使われます。
+
+ここまでの「手で変えたとき」と「Gitを変えたとき」を、図で並べました。
+
+![手で変えたときと、Gitを変えたときの流れの比較図。Aは、kubectlで変更するとOutOfSyncになり、SELF HEALが有効ならSyncして、Syncedに戻る。Bは、Gitを変えてマージすると、約3分ごとの取得（Webhookなら早まる）で見つかり、展開して比較し、違えばOutOfSync、自動Syncが有効ならそのまま反映されてSyncedになる](/images/argocd-gitops/manual-vs-git.png)
+*手で変えたときと、Gitを変えたときの違い（簡略図）。Argo CDの内部の順序を、厳密に表したものではありません*
+
+- A（手で変えた）：クラスタの変更は、Controllerが見張っています。公式ドキュメントに、Kubernetesの監視（watch）APIを使うと書いてあります。既定では、手の変更は自動Syncの引き金になりません。`SELF HEAL`を有効にすると、戻ります
+- B（Gitを変えた）：Gitの変更は、約3分ごとの確認で見つかります。Webhookを設定すると、待ちが短くなります。この記事では、マージの約3分後でした
+- 手で変えてから`OutOfSync`になるまでの時間は、公式ドキュメントに書いていないので、未確認です
 
 ## 巻き戻しは、Gitを戻す
 

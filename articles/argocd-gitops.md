@@ -14,7 +14,7 @@ published: false
 
 先に、結果をまとめます。
 
-- Applicationを作ると、まず**`OutOfSync`**になる。`DIFF`で、Gitとクラスタの差が見える
+- Applicationを作ると、まず**OutOfSync**になる。`DIFF`で、Gitとクラスタの差が見える
 - 手で`replicas`を変えても、Argo CDは気づく。`SELF HEAL`をオンにすると、**5秒後の確認では、もう戻っていた**
 - Gitを変えてPRをマージすると、Podが自動で入れ替わる。入れ替えの間も、8秒おきのアクセスは**一度も失敗しなかった**
 - 巻き戻すときは、画面のRollbackではなく、**Gitを`git revert`する**
@@ -108,7 +108,7 @@ ssh -L 8080:localhost:8080 <VMに入るための指定>
 ![作成直後のApplicationのカード。OutOfSyncと表示されている](/images/argocd-gitops/app-created.png)
 *作成直後。Gitには「ある」のに、クラスタには「ない」*
 
-クラスタには、まだ何もありません。Gitには「あるべき姿」が書いてあるので、**差がある（`OutOfSync`）**と判断されています。`REFRESH`を押すと、Gitの最新を取りに行きます。
+クラスタには、まだ何もありません。Gitには「あるべき姿」が書いてあるので、**差がある**（`OutOfSync`）と判断されています。`REFRESH`を押すと、Gitの最新を取りに行きます。
 
 ![REFRESH後のカード。OutOfSyncとMissing](/images/argocd-gitops/app-outofsync.png)
 *`REFRESH`のあと*
@@ -256,7 +256,7 @@ GitOpsでの巻き戻しは、**Gitの側を戻す**ことになります。`git
 
 `istio-config`というApplicationを、同じ手順で作りました（Pathは`manifests/50-istio`、namespaceは空にして、YAML側の`namespace`に従わせました）。
 
-作ってみると、**6つすべてが`OutOfSync`**でした。
+作ってみると、**6つすべて**が`OutOfSync`でした。
 
 ![istio-configのツリー図。6つのリソースがすべてOutOfSync](/images/argocd-gitops/app-istio-outofsync.png)
 *すでにクラスタにある（`13 days`などの表示）のに、`OutOfSync`*

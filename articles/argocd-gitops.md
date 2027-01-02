@@ -244,6 +244,14 @@ Gitには`replicas: 2`と書いてあります。しばらくして画面を見�
 
 古いReplicaSetは、`0/0`で残ります。これが、巻き戻しのときに使われます。
 
+ここで、疑問が出ました。入れ替えは、`kubectl rollout`のようなコマンドで起きているのか、という疑問です。
+
+- Argo CDのSyncがするのは、Deploymentの中身を、Gitの通りに書き換えることです。既定では、`kubectl apply`と同じ方式で、クラスタのAPI Serverに渡します（公式ドキュメントのsync-optionsに書いてあります）。`rollout`は呼びません
+- Podを入れ替えているのは、Kubernetes自身です。Deploymentが書き換わったのを見て、新しいReplicaSetを作り、Podを順に入れ替えます（Rolling Update）。この動きは、上の記録とも合っています。ただし、Kubernetesの公式ドキュメントは、今回は読んでいないので、仕組みの細部は未確認です
+- `kubectl rollout`は、入れ替えの状態や履歴を見たり、手で戻したりするためのコマンドです。Argo CDの反映には、使われていません
+
+たとえるなら、Argo CDは、注文書（Deployment）を書き換える係です。書き換わった注文書を見て、箱を入れ替えるのは、倉庫の作業員（Kubernetes）です。
+
 ここまでの「手で変えたとき」と「Gitを変えたとき」を、図で並べました。
 
 ![手で変えたときと、Gitを変えたときの流れの比較図。Aは、kubectlで変更するとOutOfSyncになり、SELF HEALが有効ならSyncして、Syncedに戻る。Bは、Gitを変えてマージすると、約3分ごとの取得（Webhookなら早まる）で見つかり、展開して比較し、違えばOutOfSync、自動Syncが有効ならそのまま反映されてSyncedになる](/images/argocd-gitops/manual-vs-git.png)
